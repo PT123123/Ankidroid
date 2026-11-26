@@ -58,6 +58,19 @@ object LanCrypto {
      */
     fun kidOf(sharedSecret: ByteArray): String = hmac(sharedSecret, "kid".toByteArray()).toHex().substring(0, 8)
 
+    /**
+     * LocalSend-style same-subnet trust: a *public* shared secret both ends derive from a fixed
+     * constant. It keeps the v2 envelope/route format byte-compatible without any pairing, but
+     * offers NO confidentiality - anybody on the segment can compute it. The UI says so out loud.
+     * Must stay byte-identical to `anki-gpui/src/lansync/crypto.rs` DIRECT_IKM/direct_secret().
+     */
+    const val DIRECT_IKM = "anki-lan-sync/direct/open-trust/v1"
+
+    fun directSecret(): ByteArray = hkdf(DIRECT_IKM.toByteArray(), HKDF_SALT.toByteArray(), "direct-shared".toByteArray())
+
+    /** Fixed kid for direct mode; the server only accepts it while the switch is on. */
+    fun directKid(): String = kidOf(directSecret())
+
     /** The 4-hex human-verifiable code (SPEC-v2 §4.1); only computable once both contributions are in. */
     fun securityCodeOf(sharedSecret: ByteArray): String = sha256(sharedSecret).toHex().substring(0, 4)
 

@@ -55,6 +55,9 @@ class LanSyncViewModel : ViewModel() {
     private val _allowPlaintextV1 = MutableStateFlow(manager.allowPlaintextV1)
     val allowPlaintextV1: StateFlow<Boolean> = _allowPlaintextV1.asStateFlow()
 
+    private val _directMode = MutableStateFlow(manager.directMode)
+    val directMode: StateFlow<Boolean> = _directMode.asStateFlow()
+
     private val _keepOnline = MutableStateFlow(manager.keepOnline)
     val keepOnline: StateFlow<Boolean> = _keepOnline.asStateFlow()
 
@@ -129,6 +132,12 @@ class LanSyncViewModel : ViewModel() {
     fun setAllowPlaintextV1(value: Boolean) {
         manager.allowPlaintextV1 = value
         _allowPlaintextV1.value = value
+        viewModelScope.launch { send(R.string.lansync_msg_setting_saved) }
+    }
+
+    fun setDirectMode(value: Boolean) {
+        manager.directMode = value
+        _directMode.value = value
         viewModelScope.launch { send(R.string.lansync_msg_setting_saved) }
     }
 

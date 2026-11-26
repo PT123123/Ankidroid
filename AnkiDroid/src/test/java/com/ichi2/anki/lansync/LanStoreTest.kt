@@ -247,6 +247,9 @@ class LanStoreTest {
 
     @Test
     fun `forgetting a peer drops its key material in both directions`() {
+        // This asserts paired-mode key erasure. In direct mode there is no per-peer key to erase
+        // (an unpaired id is intentionally answered with the public key), so scope it explicitly.
+        store.directMode = false
         val info = LanPeerInfo(id = "peer-a", name = "Book phone", port = 5600)
         store.remember(info, "192.168.1.31", LanSource.UDP)
         val secret = LanCrypto.randomBytes(LanCrypto.KEY_BYTES)

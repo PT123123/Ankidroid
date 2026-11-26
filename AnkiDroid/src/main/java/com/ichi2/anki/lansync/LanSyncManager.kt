@@ -105,6 +105,14 @@ object LanSyncManager {
             store.autoPair = value
         }
 
+    /** LocalSend-style same-subnet trust: discovered peers sync without any pairing. */
+    var directMode: Boolean
+        get() = store.directMode
+        set(value) {
+            store.directMode = value
+            if (value) scheduler.runSoon("direct mode enabled")
+        }
+
     var scheduleSeconds: Int
         get() = store.scheduleSeconds
         set(value) {
@@ -268,7 +276,8 @@ object LanSyncManager {
      * code is still computed on both ends and logged for post-hoc comparison.
      */
     fun autoPairTick() {
-        if (!store.autoPair) return
+        // 直连模式不需要交换密钥；让握手彻底停下，避免为已经能用的对端白跑一轮。
+        if (!store.autoPair || store.directMode) return
         ensureLocalPairing()
         val peer =
             store.devices.value.firstOrNull { candidate ->
@@ -367,7 +376,7 @@ object LanSyncManager {
             ) {
                 if (_serving.value) {
                     store.devices.value
-                        .filter { it.paired }
+                        .filter { it.paired || store.directMode }
                         .forEach { pushDirty[it.id] = true }
                     scheduler.noteLocalWrite()
                 }
@@ -485,6 +494,11 @@ object LanSyncManager {
             val wasOffline = !store.isOnline(info.id)
             val unverified = info.id !in verifiedIds
             store.remember(info, ip, source)
+            if (store.directMode) {
+                // 免配对直连：看到设备就有拉一次进度/卡包的活，不等人工点同步。
+                pullDue[info.id] = true
+                scheduler.runSoon("direct peer discovered")
+            }
             if (wasOffline) scheduler.runSoon("peer online") // is_online 0→1 trigger (SPEC-v2 §8)
             if (unverified) verify(ip, port, source)
             return
@@ -513,6 +527,7 @@ object LanSyncManager {
         val isNew = store.devices.value.none { it.id == info.id }
         val device = store.remember(info, ip, source).first
         verifiedIds.add(info.id)
+        if (store.directMode) pullDue[info.id] = true
         if (wasOffline) scheduler.runSoon("peer online")
         if (isNew) {
             store.log(

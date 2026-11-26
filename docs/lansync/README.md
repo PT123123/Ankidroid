@@ -70,6 +70,30 @@ lets the official path sync: `syncLogin` → `syncCollection` → on `NO_CHANGES
 a payload announced for a profile other than the open one is refused (403 / round error) instead
 of silently landing wherever. `lan_sync` storage remains app-global on purpose (below).
 
+## No-pairing direct mode (LocalSend-style, v2 extension)
+
+An optional, **default-on** switch beside the enable switch: **No-pairing direct sync**. It does
+not add a route or change a single wire field — it changes where the shared secret comes from.
+
+- Both ends derive the same *public* secret:
+  `HKDF-SHA256(ikm="anki-lan-sync/direct/open-trust/v1", salt="anki-lan-sync/2", info="direct-shared")`
+  and `kid = HMAC(secret, "kid")[:4]` → **`db8936f8…d398` / `b2e4e219`**.
+  `LanDirectTest` pins these bytes against the desktop's `crypto.rs`; changing either side alone
+  makes two self-consistent devices that cannot talk to each other.
+- Outbound: any *unpaired* peer is addressed with that fixed kid/secret; a genuinely paired peer
+  keeps its negotiated key. Inbound: `secretForKid` accepts the fixed kid **only while the switch
+  is on** — switching it off fails closed to the ordinary `not_paired` behaviour.
+- Device eligibility drops the `paired` requirement: discovered peers are syncable immediately,
+  local collection writes mark every online peer dirty, and a newly discovered peer pulls once.
+  Auto-pairing is suppressed (there is no key to exchange), so no code/QR ever appears.
+- **This is same-subnet trust, not security.** The key is published in both source trees, so any
+  host on the segment can decrypt and inject envelopes. The UI says so. Use it on a trusted Wi-Fi;
+  leave the switch off and pair normally on hostile networks. The `.apkg` payload was already
+  plaintext-only under v2 §4.3, so this mode adds no new confidentiality loss on the data plane.
+
+Desktop side: `anki-gpui` (`lansync_direct` setting, default on). The Qt and Python implementations
+were not extended — with them, use the normal pairing path.
+
 ## Pairing and envelope crypto (SPEC-v2 §4)
 
 - **Pairing**: `POST /pair/begin` (loopback only) mints a 6-digit decimal `pair_code`,

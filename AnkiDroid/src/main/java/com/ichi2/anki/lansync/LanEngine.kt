@@ -301,7 +301,7 @@ object LanEngine {
     /** Which data plane this round may use; null means the round must not run at all. */
     fun selectMode(device: LanDevice): LanDataMode? {
         val store = LanStore.instance
-        if (device.protocol >= LanProtocol.VERSION && store.isPaired(device.id)) {
+        if (device.protocol >= LanProtocol.VERSION && (store.isPaired(device.id) || store.directMode)) {
             return negotiateDataMode(store.selfInfo(port = 0), device.asPeerInfo())
         }
         if (device.protocol < LanProtocol.VERSION && store.allowPlaintextV1) return LanDataMode.PLAINTEXT_V1

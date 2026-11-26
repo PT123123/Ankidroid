@@ -91,6 +91,7 @@ fun LanSyncScreen(
     progress: LanProgress?,
     busy: Boolean,
     allowPlaintextV1: Boolean,
+    directMode: Boolean,
     keepOnline: Boolean,
     scheduleSeconds: Int,
     pairingSession: LanPairSession?,
@@ -101,6 +102,7 @@ fun LanSyncScreen(
     onNavigateUp: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
     onTogglePlaintext: (Boolean) -> Unit,
+    onToggleDirect: (Boolean) -> Unit,
     onToggleKeepOnline: (Boolean) -> Unit,
     onScheduleSelected: (Int) -> Unit,
     onPairHere: () -> Unit,
@@ -170,6 +172,9 @@ fun LanSyncScreen(
                 EnableCard(enabled = enabled, serving = serving, onToggleEnabled = onToggleEnabled)
             }
             item {
+                DirectCard(directMode = directMode, onToggle = onToggleDirect)
+            }
+            item {
                 SelfCard(
                     name = selfName,
                     address = selfAddress,
@@ -179,7 +184,7 @@ fun LanSyncScreen(
                     onRenameClick = { renameRequested = true },
                 )
             }
-            if (enabled) {
+            if (enabled && !directMode) {
                 item {
                     PairingControls(
                         session = pairingSession,
@@ -215,6 +220,7 @@ fun LanSyncScreen(
                     row = row,
                     enabled = enabled,
                     busy = busy,
+                    directMode = directMode,
                     onPair = { pairTarget = row },
                     onSync = { onSync(row.device) },
                     onForget = { forgetTarget = row },
@@ -366,6 +372,35 @@ private fun EnableCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun DirectCard(
+    directMode: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    Card(
+        modifier = Modifier.cardSection(),
+    ) {
+        Column(Modifier.padding(MaterialTheme.dimensions.space200)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.dimensions.space100),
+            ) {
+                Text(
+                    text = stringResource(R.string.lansync_direct_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(checked = directMode, onCheckedChange = onToggle)
+            }
+            Text(
+                text = stringResource(R.string.lansync_direct_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -624,6 +659,7 @@ private fun PeerRow(
     row: LanPeerRow,
     enabled: Boolean,
     busy: Boolean,
+    directMode: Boolean,
     onPair: () -> Unit,
     onSync: () -> Unit,
     onForget: () -> Unit,
@@ -647,6 +683,8 @@ private fun PeerRow(
                     Text(row.device.name, style = MaterialTheme.typography.titleSmall)
                     if (row.device.paired) {
                         ModeBadge(stringResource(R.string.lansync_paired), MaterialTheme.colorScheme.primaryContainer)
+                    } else if (directMode && row.device.protocol >= LanProtocol.VERSION) {
+                        ModeBadge(stringResource(R.string.lansync_direct_badge), MaterialTheme.colorScheme.primaryContainer)
                     } else if (row.device.protocol < LanProtocol.VERSION) {
                         ModeBadge(stringResource(R.string.lansync_v1_unpaired), MaterialTheme.colorScheme.errorContainer)
                     }
@@ -679,7 +717,7 @@ private fun PeerRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (!row.usable && row.online) {
+                if (!row.usable && row.online && !directMode) {
                     Text(
                         text = stringResource(R.string.lansync_need_pairing),
                         style = MaterialTheme.typography.bodySmall,
@@ -687,7 +725,7 @@ private fun PeerRow(
                     )
                 }
             }
-            if (row.device.protocol >= LanProtocol.VERSION && !row.device.paired) {
+            if (row.device.protocol >= LanProtocol.VERSION && !row.device.paired && !directMode) {
                 TextButton(onClick = onPair, enabled = enabled && row.online && !busy) {
                     Text(stringResource(R.string.lansync_pair))
                 }
@@ -934,6 +972,7 @@ private fun LanSyncScreenPreview() {
             progress = null,
             busy = false,
             allowPlaintextV1 = false,
+            directMode = true,
             keepOnline = false,
             scheduleSeconds = 300,
             pairingSession = null,
@@ -944,6 +983,7 @@ private fun LanSyncScreenPreview() {
             onNavigateUp = {},
             onToggleEnabled = {},
             onTogglePlaintext = {},
+            onToggleDirect = {},
             onToggleKeepOnline = {},
             onScheduleSelected = {},
             onPairHere = {},

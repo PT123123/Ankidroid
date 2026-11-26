@@ -116,6 +116,13 @@ class LanStore internal constructor(
             prefs.edit { putBoolean(KEY_AUTO_PAIR, value) }
         }
 
+    /** LocalSend-style same-subnet trust: discovered peers sync without pairing. Default on. */
+    var directMode: Boolean
+        get() = prefs.getBoolean(KEY_DIRECT_MODE, true)
+        set(value) {
+            prefs.edit { putBoolean(KEY_DIRECT_MODE, value) }
+        }
+
     /** Version name advertised to peers, cached in prefs because the lookup is not free. */
     val appVersion: String
         get() =
@@ -314,13 +321,20 @@ class LanStore internal constructor(
     fun peerIdForKid(kid: String): String? = readSecrets().shared.firstOrNull { it.kid == kid }?.peerId
 
     /** Resolves the secret an inbound envelope's kid points at; null means "not paired". */
-    fun secretForKid(kid: String): ByteArray? = readSecrets().shared.firstOrNull { it.kid == kid }?.let { LanCrypto.unBase64(it.secretB64) }
+    fun secretForKid(kid: String): ByteArray? {
+        // Public direct kid: accepted only while the switch is on. Off = same fail-closed v2.
+        if (directMode && kid == LanCrypto.directKid()) return LanCrypto.directSecret()
+        return readSecrets().shared.firstOrNull { it.kid == kid }?.let { LanCrypto.unBase64(it.secretB64) }
+    }
 
     /** The (kid, secret) pair we address [peerId] with; null means "not paired". */
-    fun outboundFor(peerId: String): Pair<String, ByteArray>? =
-        readSecrets().shared.firstOrNull { it.peerId == peerId }?.let {
+    fun outboundFor(peerId: String): Pair<String, ByteArray>? {
+        // Unpaired peers use the public key; a paired peer still keeps its own negotiated one.
+        if (directMode && !isPaired(peerId)) return LanCrypto.directKid() to LanCrypto.directSecret()
+        return readSecrets().shared.firstOrNull { it.peerId == peerId }?.let {
             it.kid to (LanCrypto.unBase64(it.secretB64) ?: return null)
         }
+    }
 
     fun isPaired(peerId: String): Boolean = readSecrets().shared.any { it.peerId == peerId }
 
@@ -443,6 +457,7 @@ class LanStore internal constructor(
         private const val KEY_KEEP_ONLINE = "lanKeepOnline"
         private const val KEY_SCHEDULE_SECONDS = "lanScheduleSeconds"
         const val KEY_AUTO_PAIR = "lanAutoPair"
+        private const val KEY_DIRECT_MODE = "lanDirectMode"
         private const val KEY_MIGRATED = "lanMigratedToV2"
         private const val MAX_LOG_ENTRIES = 200
         private const val MAX_ROUND_DETAILS = 200

@@ -106,4 +106,8 @@
     <string name="lansync_msg_paired" translatable="false">Paired - keys exchanged</string>
     <string name="lansync_msg_pair_failed" translatable="false">Pairing failed - wrong, used or expired code</string>
     <string name="lansync_msg_scan_not_pair_qr" translatable="false">That is not an Anki pairing code - ask the other device to show its LAN sync QR</string>
+
+    <string name="lansync_direct_title" translatable="false">No-pairing direct sync</string>
+    <string name="lansync_direct_hint" translatable="false">Trust this LAN: discovered devices sync reviews and decks automatically, with no pairing code. Anyone on the same subnet can read and write - do not use on untrusted networks.</string>
+    <string name="lansync_direct_badge" translatable="false">Direct</string>
 </resources>

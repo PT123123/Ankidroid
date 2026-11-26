@@ -48,6 +48,7 @@ class LanSyncFragment : Fragment() {
                     val progress by viewModel.progress.collectAsStateWithLifecycle()
                     val busy by viewModel.busy.collectAsStateWithLifecycle()
                     val allowPlaintextV1 by viewModel.allowPlaintextV1.collectAsStateWithLifecycle()
+                    val directMode by viewModel.directMode.collectAsStateWithLifecycle()
                     val keepOnline by viewModel.keepOnline.collectAsStateWithLifecycle()
                     val scheduleSeconds by viewModel.scheduleSeconds.collectAsStateWithLifecycle()
                     val pairingSession by viewModel.pairingSession.collectAsStateWithLifecycle()
@@ -71,6 +72,7 @@ class LanSyncFragment : Fragment() {
                         progress = progress,
                         busy = busy,
                         allowPlaintextV1 = allowPlaintextV1,
+                        directMode = directMode,
                         keepOnline = keepOnline,
                         scheduleSeconds = scheduleSeconds,
                         pairingSession = pairingSession,
@@ -81,6 +83,7 @@ class LanSyncFragment : Fragment() {
                         onNavigateUp = { requireActivity().onBackPressedDispatcher.onBackPressed() },
                         onToggleEnabled = viewModel::setEnabled,
                         onTogglePlaintext = viewModel::setAllowPlaintextV1,
+                        onToggleDirect = viewModel::setDirectMode,
                         onToggleKeepOnline = viewModel::setKeepOnline,
                         onScheduleSelected = viewModel::setScheduleSeconds,
                         onPairHere = viewModel::beginPairingHere,
