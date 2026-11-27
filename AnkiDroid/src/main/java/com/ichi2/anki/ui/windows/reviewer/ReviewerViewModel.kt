@@ -19,6 +19,7 @@ import com.ichi2.anki.asyncIO
 import com.ichi2.anki.cardlink.CardLinks
 import com.ichi2.anki.cardviewer.SingleCardSide
 import com.ichi2.anki.common.annotations.NeedsTest
+import com.ichi2.anki.common.coroutines.applicationScope
 import com.ichi2.anki.common.destinations.BrowserDestination
 import com.ichi2.anki.common.destinations.CardInfoDestination
 import com.ichi2.anki.common.destinations.CardInfoDestination.EntryPoint
@@ -63,8 +64,10 @@ import com.ichi2.anki.utils.ext.getLongOrNull
 import com.ichi2.anki.utils.ext.setUserFlagForCards
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -108,6 +111,14 @@ class ReviewerViewModel(
     val setDueDateFlow = MutableSharedFlow<CardId>()
     val resetProgressFlow = MutableSharedFlow<Unit>()
     val answerFeedbackFlow = MutableSharedFlow<Rating>()
+
+    /**
+     * Cards skipped in this review session. They are temporarily buried to move the scheduler
+     * queue forward, then restored on [onCleared] so their scheduling (due/interval/ease) is
+     * exactly as it was - "skip this round" does not touch progress.
+     */
+    private val skippedCardIds = mutableSetOf<CardId>()
+
     val voiceRecorderEnabledFlow = MutableStateFlow(repository.isRecordVoiceEnabled)
     val whiteboardEnabledFlow = MutableStateFlow(repository.isWhiteboardEnabled)
     val replayVoiceFlow = MutableSharedFlow<Unit>()
@@ -164,6 +175,23 @@ class ReviewerViewModel(
         }
     }
 
+    override fun onCleared() {
+        // Restore cards skipped in this session so their scheduling is exactly as before.
+        // Use applicationScope: viewModelScope is already cancelled when onCleared runs.
+        if (skippedCardIds.isNotEmpty()) {
+            val ids = skippedCardIds.toList()
+            skippedCardIds.clear()
+            applicationScope.launch(Dispatchers.IO) {
+                try {
+                    withCol { sched.unburyCards(ids) }
+                } catch (e: Exception) {
+                    Timber.w(e, "failed to restore %d skipped cards", ids.size)
+                }
+            }
+        }
+        super.onCleared()
+    }
+
     override fun onPageFinished(isAfterRecreation: Boolean) {
         Timber.v("ReviewerViewModel::onPageFinished %b", isAfterRecreation)
         if (isAfterRecreation) {
@@ -202,6 +230,10 @@ class ReviewerViewModel(
                 Rating.UNRECOGNIZED -> return
             }
         executeAction(action)
+    }
+
+    fun skipCard() {
+        executeAction(ViewerAction.SKIP)
     }
 
     suspend fun getCardId() = currentCard.await().id
@@ -408,6 +440,18 @@ class ReviewerViewModel(
                 sched.buryCards(cids = listOf(cardId))
             }.count
         actionFeedbackFlow.emit(TR.studyingCardsBuried(noteCount))
+        updateCurrentCard()
+    }
+
+    /**
+     * Skip the current card for this session: temporarily bury it so the scheduler advances to
+     * the next card, remember it, and restore it when the reviewer closes. The user-facing
+     * scheduling state is unchanged - this is not a rating and writes no review log.
+     */
+    private suspend fun skipCardInternal() {
+        val cardId = currentCard.await().id
+        withCol { sched.buryCards(listOf(cardId)) }
+        skippedCardIds.add(cardId)
         updateCurrentCard()
     }
 
@@ -802,6 +846,7 @@ class ReviewerViewModel(
                     ViewerAction.ANSWER_HARD -> answerCardInternal(Rating.HARD)
                     ViewerAction.ANSWER_GOOD -> answerCardInternal(Rating.GOOD)
                     ViewerAction.ANSWER_EASY -> answerCardInternal(Rating.EASY)
+                    ViewerAction.SKIP -> skipCardInternal()
                     ViewerAction.SHOW_HINT -> eval.emit("ankidroid.showHint()")
                     ViewerAction.SHOW_ALL_HINTS -> eval.emit("ankidroid.showAllHints()")
                     ViewerAction.TOGGLE_WHITEBOARD -> toggleWhiteboard()

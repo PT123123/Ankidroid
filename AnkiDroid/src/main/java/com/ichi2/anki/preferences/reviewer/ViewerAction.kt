@@ -95,6 +95,7 @@ enum class ViewerAction(
     ANSWER_HARD,
     ANSWER_GOOD,
     ANSWER_EASY,
+    SKIP,
     TOGGLE_FLAG_RED,
     TOGGLE_FLAG_ORANGE,
     TOGGLE_FLAG_GREEN,
@@ -209,6 +210,7 @@ enum class ViewerAction(
                 )
             }
             // No default gestures
+            SKIP,
             DELETE,
             CARD_INFO,
             COPY_CARD_LINK,
@@ -297,6 +299,7 @@ enum class ViewerAction(
                 ANSWER_HARD,
                 ANSWER_GOOD,
                 ANSWER_EASY,
+                SKIP,
                 TOGGLE_FLAG_RED,
                 TOGGLE_FLAG_ORANGE,
                 TOGGLE_FLAG_GREEN,

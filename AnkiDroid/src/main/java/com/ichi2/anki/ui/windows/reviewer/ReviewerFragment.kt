@@ -843,6 +843,7 @@ class ReviewerFragment :
 
         binding.answerArea.setButtonListeners(
             onRatingClicked = { viewModel.answerCard(it) },
+            onSkipClicked = { viewModel.skipCard() },
             onShowAnswerClicked = { viewModel.onShowAnswer() },
         )
 

@@ -63,10 +63,21 @@
             style="@style/AnswerButton"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/answer_button_margin_horizontal"
+            android:layout_marginHorizontal="@dimen/answer_button_margin_horizontal"
             app:easeName="@string/ease_button_easy"
             android:textColor="?easyTextColor"
             android:backgroundTint="?easyBackgroundColor"
+            android:layout_weight="1" />
+
+        <com.ichi2.anki.ui.windows.reviewer.AnswerButton
+            android:id="@+id/skip_button"
+            style="@style/AnswerButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/answer_button_margin_horizontal"
+            app:easeName="@string/ease_button_skip"
+            android:textColor="@color/white"
+            android:backgroundTint="?showAnswerButtonBackground"
             android:layout_weight="1" />
     </LinearLayout>
 </merge>

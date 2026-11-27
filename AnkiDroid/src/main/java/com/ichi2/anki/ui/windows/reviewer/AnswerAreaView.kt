@@ -32,6 +32,7 @@ class AnswerAreaView : FrameLayout {
 
     fun setButtonListeners(
         onRatingClicked: (Rating) -> Unit,
+        onSkipClicked: () -> Unit,
         onShowAnswerClicked: () -> Unit,
     ) {
         binding.showAnswerButton.setOnClickListener { onShowAnswerClicked() }
@@ -39,6 +40,7 @@ class AnswerAreaView : FrameLayout {
         binding.hardButton.setOnClickListener { onRatingClicked(Rating.HARD) }
         binding.goodButton.setOnClickListener { onRatingClicked(Rating.GOOD) }
         binding.easyButton.setOnClickListener { onRatingClicked(Rating.EASY) }
+        binding.skipButton.setOnClickListener { onSkipClicked() }
     }
 
     fun setNextTimes(times: AnswerButtonsNextTime?) {
